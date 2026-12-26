@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OmniMemory Dashboard</title>
+  <style>
+    :root {
+      --bg: #f5f3ff;
+      --surface: #ffffff;
+      --surface-muted: #faf9ff;
+      --text: #1f1b2d;
+      --subtle: #6b6482;
+      --border: #e3ddff;
+      --primary: #7c3aed;
+      --primary-dark: #6d28d9;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --error: #b91c1c;
+      --title: #2e1d58;
+      --accent: #5b21b6;
+      --accent-strong: #4c1d95;
+      --accent-bg: #faf8ff;
+      --accent-border: #c4b5fd;
+      --control: #ffffff;
+      --line: #ede9fe;
+      --table-head: #f7f5ff;
+      --hero-end: #f8f6ff;
+      --glow-left: rgba(233, 221, 255, 0.95);
+      --glow-right: rgba(221, 214, 254, 0.95);
+      --toast: #120d1f;
+      --ring: rgba(124, 58, 237, 0.22);
+      --shadow: 0 10px 30px rgba(47, 24, 92, 0.08);
+    }
+    body[data-theme="dark"] {
+      --bg: #120d1f;
+      --surface: #1a122b;
+      --surface-muted: #211637;
+      --text: #f2ecff;
+      --subtle: #bdb1d8;
+      --border: #3f2c64;
+      --danger-bg: rgba(220, 38, 38, 0.2);
+      --danger-border: rgba(248, 113, 113, 0.45);
+      --error: #fca5a5;
+      --title: #f2ecff;
+      --accent: #c4b5fd;
+      --accent-strong: #ddd6fe;
+      --accent-bg: #2a1d45;
+      --accent-border: #7c5cd6;
+      --control: #261a40;
+      --line: #2f2150;
+      --table-head: #211637;
+      --hero-end: #211637;
+      --glow-left: rgba(124, 58, 237, 0.3);
+      --glow-right: rgba(109, 40, 217, 0.3);
+      --toast: #46326f;
+      --ring: rgba(167, 139, 250, 0.35);
+      --shadow: 0 14px 34px rgba(2, 1, 8, 0.4);
+    }
+    /* On the root, so that the scrollbar of the page follows the theme too. */
+    :root:has(body[data-theme="dark"]) { color-scheme: dark; }
+    /* On a short page, the glow at the top would repeat further down. */
+    html { min-height: 100%; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(1200px 450px at 20% -20%, var(--glow-left) 0%, transparent 60%),
+        radial-gradient(900px 380px at 100% -20%, var(--glow-right) 0%, transparent 62%),
+        var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .shell { max-width: 960px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+      font-weight: 700;
+      font-size: 1.06rem;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+      box-shadow: 0 0 0 6px var(--line);
+    }
+    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--subtle);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .nav-links a.active {
+      color: #ffffff;
+      border-color: var(--primary);
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    }
+    .theme-toggle {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--subtle);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-toggle[aria-checked="true"] {
+      color: var(--surface);
+      border-color: var(--text);
+      background: var(--text);
+    }
+    .notice {
+      border: 1px solid var(--accent-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      background: var(--accent-bg);
+      color: var(--accent-strong);
+    }
+    [hidden] { display: none !important; }
+    h1, h2, h3 { color: var(--title); letter-spacing: -0.01em; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    h2 { margin: 0; font-size: 1.12rem; }
+    h3 { margin: 0; font-size: 1rem; }
+    .small { color: var(--subtle); font-size: 0.88rem; }
+    .error { color: var(--error); }
+    .tabs { display: flex; gap: 4px; margin: 18px 0 14px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .tabs a {
+      padding: 10px 14px;
+      color: var(--subtle);
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      border-bottom: 3px solid transparent;
+    }
+    .tabs a[aria-current="page"] { color: var(--accent); border-color: var(--primary); }
+    .panel {
+      margin-bottom: 14px;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+    .panel > h2 + .small { margin: 4px 0 0; }
+    .list { margin-top: 10px; }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 11px 0;
+      border-top: 1px solid var(--line);
+    }
+    .item:first-child { border-top: 0; }
+    .item .text { min-width: 0; overflow-wrap: anywhere; }
+    .item .buttons { display: flex; flex-shrink: 0; gap: 6px; }
+    .item ul { margin: 4px 0 0; padding-left: 18px; }
+    .item li { margin-top: 4px; }
+    .label { margin: 8px 0 0; color: var(--subtle); font-size: 0.84rem; font-weight: 700; }
+    .chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--accent-bg);
+      color: var(--accent);
+      font-size: 0.74rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .dot { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--subtle); }
+    .dot.on { background: #16a34a; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    input, select, textarea, button {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--control);
+      color: var(--text);
+      font: inherit;
+    }
+    input[type="text"], input[type="search"] { flex: 1; min-width: 200px; }
+    input[type="radio"] { margin: 4px 8px 0 0; padding: 0; }
+    input::placeholder { color: var(--subtle); opacity: 1; }
+    textarea { width: 100%; resize: vertical; }
+    button { font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: 0.55; cursor: default; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    button.primary { color: #fff; border-color: var(--primary); background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+    button.quiet { padding: 5px 10px; color: var(--accent); font-size: 0.86rem; }
+    button.quiet.danger { color: var(--error); }
+    button.danger { border-color: var(--danger-border); color: var(--error); background: var(--danger-bg); }
+    .option { display: flex; align-items: flex-start; padding: 10px 0; cursor: pointer; }
+    .field { display: block; margin-top: 8px; }
+    .field span { display: block; margin-bottom: 4px; color: var(--subtle); font-size: 0.84rem; }
+    .drop { margin-top: 12px; padding: 18px; border: 2px dashed var(--accent-border); border-radius: 12px; text-align: center; color: var(--subtle); }
+    .drop.over { background: var(--accent-bg); color: var(--accent-strong); }
+    .projects { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+    .project {
+      display: block;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      color: inherit;
+      text-decoration: none;
+      box-shadow: var(--shadow);
+      overflow-wrap: anywhere;
+    }
+    .project:hover { border-color: var(--accent-border); }
+    .link { color: var(--accent); }
+    .empty { padding: 16px; border: 1px dashed var(--accent-border); border-radius: 12px; background: var(--accent-bg); color: var(--accent-strong); }
+    .found { padding: 12px 14px; margin-top: 12px; border-radius: 12px; background: var(--surface-muted); }
+    .found .item { border-color: var(--border); }
+    code, .path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; overflow-wrap: anywhere; }
+    details { margin-bottom: 14px; }
+    summary { padding: 6px 2px; color: var(--subtle); font-weight: 600; cursor: pointer; }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 10;
+      max-width: 340px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: var(--toast);
+      color: #fff;
+      font-size: 0.9rem;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+    .toast.show { opacity: 1; transform: none; }
+    .toast.bad { background: #7f1d1d; }
+    @media (max-width: 720px) {
+      body { padding: 14px; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+      .item { flex-wrap: wrap; }
+    }
+    @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-dot"></span> OmniMemory</div>
+      <nav class="nav-links" aria-label="Pages">
+        <a class="active" href="/dashboard" aria-current="page">Dashboard</a>
+        <a href="/approve">Waiting for you<span id="waitingCount"></span></a>
+        <button id="incognito" class="theme-toggle" type="button" role="switch" aria-checked="false" disabled>Incognito</button>
+        <button id="themeToggle" class="theme-toggle" type="button">Dark</button>
+      </nav>
+    </header>
+    <div id="incognitoNote" class="notice" hidden><strong>Incognito is on.</strong> No assistant can see your memories, in any window, until you switch it off. They can still suggest new ones.</div>
+    <div id="waitingNote" class="notice" hidden></div>
+    <div id="backupNote" class="notice" hidden></div>
+
+    <h1>Your memory</h1>
+    <p id="summary" class="small" role="status">Loading…</p>
+
+    <form id="tryForm" class="row">
+      <input id="tryText" type="search" placeholder="Ask a question to see what an assistant would find" aria-label="Ask a question to see what an assistant would find" />
+      <button type="submit">Try it</button>
+    </form>
+    <div id="tryResult" aria-live="polite"></div>
+
+    <nav class="tabs" aria-label="Sections">
+      <a href="#memories">Memories</a>
+      <a href="#projects">Projects</a>
+      <a href="#documents">Documents</a>
+      <a href="#activity">Activity</a>
+      <a href="#settings">Settings</a>
+    </nav>
+    <main id="view"></main>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <input id="file" type="file" accept=".md,.markdown,.txt,.pdf,.docx,.pptx,.xlsx,.csv,.tsv,.html,.htm,.vtt,.srt" hidden />
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const view = $('view');
+    let data = null;
+
+    // ── Building the page ──────────────────────────────────────────────────
+    // Almost all texts come from assistants and documents. So they are only ever set as text, and
+    // never as HTML.
+    function el(tag, options = {}, ...children) {
+      const element = document.createElement(tag);
+      for (const [name, value] of Object.entries(options)) {
+        if (value === undefined || value === false) continue;
+        if (name === 'on') element.addEventListener('click', value);
+        else if (name === 'class') element.className = value;
+        else element.setAttribute(name, value === true ? '' : value);
+      }
+      element.append(...children.flat().filter((child) => child !== null && child !== undefined && child !== false));
+      return element;
+    }
+    const button = (text, className, on) => el('button', { type: 'button', class: className, on }, text);
+    const day = (time) => new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    const plural = (count, one, many) => count + ' ' + (count === 1 ? one : many);
+    const KINDS = { original: 'original file', copy: 'full text, copied by the AI', 'key points': 'key points only' };
+
+    function toast(message, bad) {
+      $('toast').textContent = message;
+      $('toast').className = 'toast show' + (bad ? ' bad' : '');
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => { $('toast').className = 'toast' + (bad ? ' bad' : ''); }, 3500);
+    }
+
+    async function api(method, path, body) {
+      const isFile = body instanceof Blob;
+      const response = await fetch(path, {
+        method,
+        ...(body === undefined ? {} : { body: isFile ? body : JSON.stringify(body) }),
+        ...(body === undefined || isFile ? {} : { headers: { 'Content-Type': 'application/json' } }),
+      });
+      const answer = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(answer.error || 'That did not work');
+      return answer;
+    }
+    /** Do something, say so, and show the new state. */
+    async function change(method, path, message, body) {
+      try {
+        const answer = await api(method, path, body);
+        await load();
+        toast(typeof message === 'function' ? message(answer) : message);
+        return answer;
+      } catch (error) {
+        toast(error.message, true);
+      }
+    }
+
+    // ── Facts ──────────────────────────────────────────────────────────────
+    function factItem(fact) {
+      const item = el('div', { class: 'item' },
+        el('div', { class: 'text' }, fact.sentence, el('div', { class: 'small' }, 'From ' + fact.by + ', ' + day(fact.timestamp))),
+        el('div', { class: 'buttons' },
+          button('Edit', 'quiet', () => item.replaceWith(factEditor(fact))),
+          button('Delete', 'quiet danger', () => {
+            if (confirm('Delete this? It cannot be undone.\n\n' + fact.sentence)) change('DELETE', '/memories/' + encodeURIComponent(fact.id), 'Deleted.');
+          })));
+      return item;
+    }
+    function factEditor(fact) {
+      const fields = [['entity', 'About'], ['relationship', 'What'], ['value', 'Value']].map(([part, label]) => {
+        const input = el(part === 'value' ? 'textarea' : 'input', { type: 'text', rows: '2', name: part });
+        input.value = fact[part];
+        return { input, field: el('label', { class: 'field' }, el('span', {}, label), input) };
+      });
+      const form = el('form', { class: 'item' }, el('div', { class: 'text', style: 'width: 100%' },
+        fields.map(({ field }) => field),
+        el('p', { class: 'small' }, 'Use this for mistakes. The old text is not kept. If something has changed, tell your assistant instead.'),
+        el('div', { class: 'row' }, el('button', { type: 'submit', class: 'primary' }, 'Save'), button('Cancel', '', render))));
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        change('PUT', '/memories/' + encodeURIComponent(fact.id), 'Corrected.', Object.fromEntries(fields.map(({ input }) => [input.name, input.value])));
+      });
+      setTimeout(() => fields[2].input.focus());
+      return form;
+    }
+    function panel(title, hint, ...children) {
+      return el('section', { class: 'panel' }, title && el('h2', {}, title), hint && el('p', { class: 'small' }, hint), children);
+    }
+
+    let filter = '';
+    function memoriesView() {
+      const list = el('div');
+      const input = el('input', { type: 'search', placeholder: 'Filter', 'aria-label': 'Filter memories' });
+      input.value = filter;
+      const fill = () => {
+        filter = input.value;
+        const words = filter.trim().toLowerCase();
+        const fits = (fact) => !words || (fact.sentence + ' ' + fact.entity + ' ' + fact.by).toLowerCase().includes(words);
+        const facts = data.memories.filter(fits);
+        const groups = new Map();
+        for (const fact of facts) {
+          if (!groups.has(fact.key)) groups.set(fact.key, []);
+          groups.get(fact.key).push(fact);
+        }
+        const others = [...groups].filter(([key]) => key !== 'user').sort((a, b) => b[1].length - a[1].length);
+        list.replaceChildren(...[
+          groups.has('user') && panel('About you', '', el('div', { class: 'list' }, groups.get('user').map(factItem))),
+          ...others.map(([, group]) => panel(group[0].entity, '', el('div', { class: 'list' }, group.map(factItem)))),
+          !facts.length && el('p', { class: 'empty' }, words ? 'Nothing fits this filter.' : 'Nothing is saved yet. Tell an assistant: “Remember in OmniMemory that I prefer brief answers”.'),
+          !words && data.history.length > 0 && historyDetails(),
+        ].filter(Boolean));
+      };
+      input.addEventListener('input', fill);
+      fill();
+      return [data.memories.length > 8 && el('div', { class: 'row', style: 'margin: 0 0 14px' }, input), list];
+    }
+    function historyDetails() {
+      const byId = new Map([...data.memories, ...data.history].map((fact) => [fact.id, fact]));
+      return el('details', {}, el('summary', {}, 'Outdated (' + data.history.length + ')'),
+        panel('', 'Finished, or replaced by a newer fact. Assistants no longer find these.', el('div', { class: 'list' }, data.history.map((fact) => {
+          const newer = byId.get(fact.replacedBy);
+          return el('div', { class: 'item' },
+            el('div', { class: 'text' }, fact.sentence, el('div', { class: 'small' }, (newer ? 'Now: ' + newer.sentence : fact.replacedBy ? 'Replaced' : 'Finished') + ', ' + day(fact.endedAt))),
+            el('div', { class: 'buttons' },
+              button('Restore', 'quiet', () => change('POST', '/memories/' + encodeURIComponent(fact.id) + '/restore', 'Restored.')),
+              button('Delete', 'quiet danger', () => { if (confirm('Delete this? It cannot be undone.')) change('DELETE', '/memories/' + encodeURIComponent(fact.id), 'Deleted.'); })));
+        }))));
+    }
+
+    // ── Projects ───────────────────────────────────────────────────────────
+    function projects() {
+      const found = new Map();
+      const get = (key, name) => {
+        if (!found.has(key)) found.set(key, { key, name, notes: [], documents: [], facts: [] });
+        return found.get(key);
+      };
+      for (const note of data.notes) get(note.key, note.project).notes.push(note);
+      for (const document of data.documents) get(document.key, document.project).documents.push(document);
+      for (const fact of data.memories) if (found.has(fact.key)) found.get(fact.key).facts.push(fact);
+      for (const project of found.values()) {
+        project.open = project.notes.flatMap((note) => note.parts.filter((part) => part.note.part === 'open' && !part.endedAt));
+      }
+      return [...found.values()];
+    }
+    function projectsView() {
+      const all = projects();
+      if (!all.length) return [el('p', { class: 'empty' }, 'No projects yet. When a piece of work is done, tell your assistant: “Save this work in OmniMemory”.')];
+      return [el('div', { class: 'projects' }, all.map((project) =>
+        el('a', { class: 'project', href: '#project/' + encodeURIComponent(project.key) }, el('h2', {}, project.name),
+          el('p', { class: 'small' }, [
+            project.open.length && plural(project.open.length, 'open task', 'open tasks'),
+            project.notes.length && plural(project.notes.length, 'work note', 'work notes'),
+            project.documents.length && plural(project.documents.length, 'document', 'documents'),
+            project.facts.length && plural(project.facts.length, 'fact', 'facts'),
+          ].filter(Boolean).join(', ')))))];
+    }
+    function projectView(key) {
+      const project = projects().find((other) => other.key === key);
+      const back = el('p', {}, el('a', { class: 'link', href: '#projects' }, '← All projects'));
+      if (!project) return [back, el('p', { class: 'empty' }, 'Nothing is saved about this project any more.')];
+      return [back, el('h1', { style: 'margin-bottom: 14px; overflow-wrap: anywhere' }, project.name),
+        project.open.length > 0 && panel('Still to do', '', el('div', { class: 'list' }, project.open.map((task) =>
+          el('div', { class: 'item' }, el('div', { class: 'text' }, task.value, el('div', { class: 'small' }, task.note.title)),
+            el('div', { class: 'buttons' }, button('Done', 'quiet', () => change('POST', '/memories/' + encodeURIComponent(task.id) + '/done', 'Marked as done.'))))))),
+        project.facts.length > 0 && panel('Facts', '', el('div', { class: 'list' }, project.facts.map(factItem))),
+        project.notes.length > 0 && panel('Work', '', el('div', { class: 'list' }, project.notes.map(noteItem))),
+        documentsPanel(project.documents, project.name)];
+    }
+    function noteItem(note) {
+      const part = (label, name) => {
+        const parts = note.parts.filter((one) => one.note.part === name);
+        return parts.length > 0 && [el('p', { class: 'label' }, label), el('ul', {}, parts.map((one) => el('li', {}, one.endedAt ? el('s', {}, one.value) : one.value)))];
+      };
+      return el('div', { class: 'item' },
+        el('div', { class: 'text' }, el('h3', {}, note.title), note.parts.filter((one) => one.note.part === 'result').map((one) => el('div', {}, one.value)),
+          part('Decisions', 'decision'), part('Still to do', 'open'), part('Files', 'file'),
+          el('div', { class: 'small', style: 'margin-top: 6px' }, 'From ' + note.by + ', ' + day(note.timestamp))),
+        el('div', { class: 'buttons' }, button('Delete', 'quiet danger', () => { if (confirm('Delete this work note? It cannot be undone.')) change('DELETE', '/notes/' + encodeURIComponent(note.id), 'Deleted.'); })));
+    }
+
+    // ── Documents ──────────────────────────────────────────────────────────
+    let upload = {};
+    function chooseFile(options) {
+      upload = options;
+      $('file').value = '';
+      $('file').click();
+    }
+    $('file').addEventListener('change', () => { if ($('file').files[0]) sendFile($('file').files[0], upload); });
+    async function sendFile(file, options) {
+      const query = new URLSearchParams({ name: file.name });
+      for (const [name, value] of Object.entries(options)) if (value) query.set(name, value);
+      toast('Reading ' + file.name + '…');
+      await change('POST', '/documents?' + query, 'Saved.', file);
+    }
+    function documentItem(document) {
+      return el('div', { class: 'item' },
+        el('div', { class: 'text' }, el('h3', {}, document.title), document.about && el('div', {}, document.about),
+          el('div', { class: 'small', style: 'margin-top: 4px' }, el('span', { class: 'chip' }, KINDS[document.kind]), ' From ' + document.by + ', ' + day(document.timestamp)),
+          document.location && el('div', { class: 'small path' }, document.location)),
+        el('div', { class: 'buttons' },
+          button('Read', 'quiet', () => window.open('/documents/' + encodeURIComponent(document.id) + '/text', '_blank', 'noopener')),
+          document.kind !== 'original' && button('Add original', 'quiet', () => chooseFile({ replaces: document.id })),
+          button('Delete', 'quiet danger', () => { if (confirm('Delete this document from OmniMemory? The original file stays where it is.')) change('DELETE', '/documents/' + encodeURIComponent(document.id), 'Deleted.'); })));
+    }
+    function documentsPanel(documents, project) {
+      const input = el('input', { type: 'text', placeholder: 'Project (optional)', 'aria-label': 'Project' });
+      const options = () => ({ project: project || input.value.trim() });
+      const drop = el('div', { class: 'drop' }, 'Drop a file here, or ', button('choose one', 'quiet', () => chooseFile(options())),
+        el('div', { class: 'small', style: 'margin-top: 6px' }, 'Markdown, text, PDF, Word, PowerPoint, Excel, CSV and HTML files, up to 25 MB'));
+      drop.addEventListener('dragover', (event) => { event.preventDefault(); drop.classList.add('over'); });
+      drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+      drop.addEventListener('drop', async (event) => {
+        event.preventDefault();
+        drop.classList.remove('over');
+        const chosen = options();
+        for (const file of [...event.dataTransfer.files]) await sendFile(file, chosen);
+      });
+      return panel('Documents', 'Assistants find the parts of these that answer a question.', !project && el('div', { class: 'row' }, input), drop,
+        el('div', { class: 'list' }, documents.map(documentItem)));
+    }
+
+    // ── Activity ───────────────────────────────────────────────────────────
+    function activityView() {
+      const list = panel('What your assistants did', 'Everything they saved and read, newest first.');
+      api('GET', '/activity').then(({ activity }) => {
+        if (!activity.length) return list.append(el('p', { class: 'empty', style: 'margin-top: 12px' }, 'Nothing yet.'));
+        let lastDay = '';
+        let group;
+        for (const entry of activity) {
+          if (day(entry.time) !== lastDay) {
+            lastDay = day(entry.time);
+            group = el('div', { class: 'list' });
+            list.append(el('p', { class: 'label', style: 'margin-top: 16px' }, lastDay === day(Date.now()) ? 'Today' : lastDay), group);
+          }
+          group.append(activityItem(entry));
+        }
+      }).catch((error) => toast(error.message, true));
+      return [list];
+    }
+    function activityItem({ action, by, time, items }) {
+      const saved = action === 'saved';
+      const texts = items.map((item) => ({ note: 'Work note: ', document: 'Document: ' }[item.kind] || '') + item.text);
+      const clock = new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const shown = saved ? 1 : 3;
+      const more = texts.length - shown;
+      return el('div', { class: 'item' },
+        el('div', { class: 'text' }, el('strong', {}, by), saved ? ' saved' : ' read ' + (items.length ? plural(items.length, 'memory', 'memories') : 'something that is deleted now'),
+          texts.slice(0, shown).map((text) => el('div', {}, text)),
+          more > 0 && el('details', { style: 'margin: 0' }, el('summary', {}, 'and ' + more + ' more'), texts.slice(shown).map((text) => el('div', {}, text))),
+          el('div', { class: 'small' }, clock)),
+        saved && el('div', { class: 'buttons' }, button('Undo', 'quiet', () => {
+          if (confirm('Take this back? What it replaced becomes current again.\n\n' + texts[0])) change('POST', '/undo/' + encodeURIComponent(items[0].id), 'Undone.');
+        })));
+    }
+
+    // ── Settings ───────────────────────────────────────────────────────────
+    function settingsView() {
+      const mode = el('div');
+      api('GET', '/approval-mode').then(({ mode: current }) => mode.append(...[
+        ['ask', 'Ask me first', 'Nothing is saved before you agree.'],
+        ['show', 'Save it and show me', 'Saved right away, and you can undo it. Reading files, replacing and deleting still ask you.'],
+      ].map(([value, title, text]) => {
+        const input = el('input', { type: 'radio', name: 'mode', value, checked: value === current });
+        input.addEventListener('change', () => change('POST', '/approval-mode', value === 'ask' ? 'You are asked first.' : 'Saved right away from now on.', { mode: value }));
+        return el('label', { class: 'option' }, input, el('span', {}, el('strong', {}, title), el('br'), el('span', { class: 'small' }, text)));
+      }))).catch((error) => toast(error.message, true));
+
+      const assistants = el('div', { class: 'list' });
+      api('GET', '/assistants').then(({ assistants: all }) => assistants.append(...all.map(({ name, connected }) =>
+        el('div', { class: 'item' }, el('div', { class: 'text' }, el('span', { class: 'dot' + (connected ? ' on' : '') }), name), el('div', { class: 'small' }, connected ? 'Connected' : 'Not connected'))),
+        all.every(({ connected }) => connected) ? '' : el('p', { class: 'small' }, 'To connect the others, run this command, or ask an assistant to run it: ', el('code', {}, 'npx -y omnimemory-mcp install')))).catch(() => {});
+
+      const { lastExport, command } = data.backup;
+      const term = el('input', { type: 'text', placeholder: 'A name or word', 'aria-label': 'Name or word to delete' });
+      const bulk = el('form', { class: 'row' }, term, el('button', { type: 'submit', class: 'danger' }, 'Delete all'));
+      bulk.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const text = term.value.trim();
+        if (!text || !confirm('Delete all facts and parts of work notes that contain “' + text + '”? This cannot be undone.')) return;
+        change('POST', '/memories/delete-related', (answer) => 'Deleted ' + answer.deleted + '.' +
+          (answer.documents ? ' ' + plural(answer.documents, 'document contains', 'documents contain') + ' it too. Delete them under Documents.' : ''), { term: text, field: 'all' });
+      });
+      return [
+        panel('When an assistant wants to save something', '', mode),
+        panel('Your assistants', 'They all share this memory.', assistants),
+        panel('Backup', 'Last backup: ' + (lastExport ? day(lastExport) : 'never') + '. Save all memories in a password-protected file with this command:', el('p', {}, el('code', {}, command))),
+        data.names.length > 0 && panel('Names', 'Your answers about names that look alike.', el('div', { class: 'list' }, data.names.map((pair) =>
+          el('div', { class: 'item' }, el('div', { class: 'text' }, el('strong', {}, pair.name), pair.same ? ' is the same as ' : ' is not ', el('strong', {}, pair.target)),
+            el('div', { class: 'buttons' }, button('Undo', 'quiet', () => change('POST', '/names', 'Undone.', { name: pair.name, target: pair.target, decision: 'undo' }))))))),
+        panel('Delete everything about something', 'Also what is outdated. Documents stay, but you see how many contain it.', bulk),
+        data.oldCopies.length > 0 && panel('Old copies', 'OmniMemory kept these files when it upgraded or repaired the database. They still have facts that you deleted later. If everything works, you do not need them.',
+          el('div', { class: 'list' }, data.oldCopies.map((copy) => el('div', { class: 'item' },
+            el('div', { class: 'text path' }, copy.path, el('br'), day(copy.saved) + ', ' + (copy.bytes / 1024 / 1024).toFixed(1) + ' MB'),
+            el('div', { class: 'buttons' }, button('Delete', 'quiet danger', () => { if (confirm('Delete this old copy? This cannot be undone. Your current memories stay.\n\n' + copy.path)) change('POST', '/old-copies/delete', 'Deleted.', { path: copy.path }); })))))),
+      ];
+    }
+
+    // ── Try it ─────────────────────────────────────────────────────────────
+    $('tryForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const text = $('tryText').value.trim();
+      if (!text) return $('tryResult').replaceChildren();
+      $('tryResult').replaceChildren(el('p', { class: 'small' }, 'Searching…'));
+      try {
+        const { memories, connected, passages, notice } = await api('GET', '/search?q=' + encodeURIComponent(text));
+        const items = [
+          ...[...memories, ...connected].slice(0, 8).map((fact) => el('div', { class: 'item' }, el('div', { class: 'text' }, fact.sentence))),
+          ...passages.map(({ document, place, text: passage }) => el('div', { class: 'item' }, el('div', { class: 'text' }, passage.length > 400 ? passage.slice(0, 400) + '…' : passage,
+            el('div', { class: 'small' }, 'From the document ' + document.title + (place ? ', ' + place : ''))))),
+        ];
+        $('tryResult').replaceChildren(el('div', { class: 'found' }, notice && el('p', { class: 'small', style: 'margin: 0' }, notice), el('div', {}, items),
+          el('div', { class: 'row' }, button('Close', 'quiet', () => { $('tryText').value = ''; $('tryResult').replaceChildren(); }))));
+      } catch (error) {
+        $('tryResult').replaceChildren(el('p', { class: 'error' }, error.message));
+      }
+    });
+
+    // ── The page around it ─────────────────────────────────────────────────
+    const VIEWS = { memories: memoriesView, projects: projectsView, documents: () => [documentsPanel(data.documents)], activity: activityView, settings: settingsView };
+    function render() {
+      if (!data) return;
+      const [name, key] = location.hash.slice(1).split('/');
+      const tab = name === 'project' ? 'projects' : VIEWS[name] ? name : 'memories';
+      document.querySelectorAll('.tabs a').forEach((link) => {
+        if (link.getAttribute('href') === '#' + tab) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      });
+      const parts = name === 'project' ? projectView(decodeURIComponent(key || '')) : VIEWS[tab]();
+      view.replaceChildren(...parts.flat().filter(Boolean));
+    }
+    window.addEventListener('hashchange', render);
+
+    async function load() {
+      const next = await api('GET', '/memories');
+      data = next;
+      const { stats, backup } = data;
+      $('summary').textContent = [
+        plural(data.memories.length, 'fact', 'facts'), plural(stats.workNotes, 'work note', 'work notes'), plural(stats.documents, 'document', 'documents'),
+      ].join(', ') + (stats.indexedMemories + stats.indexedPassages < stats.totalMemories + stats.passages && stats.indexedMemories + stats.indexedPassages > 0 ? '. New ones are still being prepared for the search.' : '');
+      const waiting = stats.pendingProposals;
+      $('waitingCount').textContent = waiting ? ' (' + waiting + ')' : '';
+      $('waitingNote').hidden = !waiting;
+      $('waitingNote').replaceChildren(el('strong', {}, plural(waiting, 'thing waits', 'things wait') + ' for you. '), el('a', { class: 'link', href: '/approve' }, 'Look at it'));
+      $('backupNote').hidden = !backup.due;
+      $('backupNote').replaceChildren(el('strong', {}, backup.lastExport ? 'Your last backup is more than 30 days old. ' : 'You have no backup yet. '), el('a', { class: 'link', href: '#settings' }, 'How to save one'));
+      render();
+    }
+    load().catch((error) => { $('summary').textContent = error.message; $('summary').className = 'error'; });
+    // Something may have been saved or approved in the meantime. Not while the user is typing.
+    window.addEventListener('focus', () => { if (!view.querySelector('form.item')) load().catch(() => {}); });
+
+    const THEME_KEY = 'omnimemory-theme';
+    function setTheme(theme) {
+      document.body.dataset.theme = theme;
+      $('themeToggle').textContent = theme === 'dark' ? 'Light' : 'Dark';
+    }
+    setTheme(localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light');
+    $('themeToggle').addEventListener('click', () => {
+      const next = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem(THEME_KEY, next);
+      setTheme(next);
+    });
+
+    function showIncognito(on) {
+      $('incognito').setAttribute('aria-checked', String(on));
+      $('incognito').textContent = 'Incognito: ' + (on ? 'on' : 'off');
+      $('incognito').disabled = false;
+      $('incognitoNote').hidden = !on;
+    }
+    // It applies to all windows and assistants, so another page may have changed it.
+    const refreshIncognito = () => api('GET', '/incognito').then(({ incognito }) => showIncognito(incognito)).catch(() => {
+      $('incognito').textContent = 'Incognito: unknown';
+      $('incognito').disabled = true;
+    });
+    $('incognito').addEventListener('click', async () => {
+      const enabled = $('incognito').getAttribute('aria-checked') !== 'true';
+      try {
+        showIncognito((await api('POST', '/incognito', { enabled })).incognito);
+        toast(enabled ? 'Incognito is on.' : 'Incognito is off.');
+      } catch (error) {
+        refreshIncognito();
+        toast(error.message, true);
+      }
+    });
+    window.addEventListener('focus', refreshIncognito);
+    refreshIncognito();
+  </script>
+</body>
+</html>

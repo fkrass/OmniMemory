@@ -1,0 +1,77 @@
+# Makes a release from a version tag, such as v2.0.0. See docs/RELEASING.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: The tag must be the version in package.json
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+
+      - name: Build and test
+        run: |
+          npm ci
+          npm run build
+          npm test -- --run
+          npm run build:package
+          npm run smoke:package
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
+
+      - name: Checksum
+        run: cd build && sha256sum omnimemory-mcp.tgz | tee omnimemory-mcp.tgz.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: |
+            build/omnimemory-mcp.tgz
+            build/omnimemory-mcp.tgz.sha256
+
+  # The link in the README points to the file of the latest release.
+  github:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+      - run: gh release create "$GITHUB_REF_NAME" omnimemory-mcp.tgz omnimemory-mcp.tgz.sha256 --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  # Off until the variable PUBLISH_TO_NPM is "true". npm trusts this file instead of a password.
+  npm:
+    needs: github
+    if: vars.PUBLISH_TO_NPM == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+      - run: npm publish ./omnimemory-mcp.tgz --access public

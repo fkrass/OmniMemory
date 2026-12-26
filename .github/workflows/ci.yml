@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # GPU files, not used here.
+  ONNXRUNTIME_NODE_INSTALL: skip
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      # The other systems still tell something when one fails.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node-version: [24]
+        include:
+          # The oldest supported version. Once is enough, because it is slower and costs more on
+          # the other systems.
+          - os: ubuntu-latest
+            node-version: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build + verify dist assets
+        run: npm run build
+
+      - name: Unit tests
+        run: npm test -- --run
+
+      - name: MCP protocol tests
+        run: npm run test:mcp
+
+      - name: Dist view smoke test
+        run: npm run smoke:dist-views
+
+      - name: MVP smoke test
+        run: npm run smoke:mvp
+
+      - name: Install, update and uninstall the package
+        run: npm run build:package && npm run smoke:package
+
+  # A fresh install as a new user does it, with the newest npm. It only runs the install scripts
+  # that "allowScripts" in package.json names, and SQLite needs one of them.
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install, build and start with npm 12
+        run: |
+          npx --yes npm@12 install
+          npx --yes npm@12 run build
+          npx --yes npm@12 run cli -- status
+        env:
+          SEMANTIC_SEARCH: 'false'
+
+      - name: Install the package with npm 12
+        run: |
+          npm install --global npm@12
+          npm run build:package
+          npm run smoke:package
+
+      - name: No known problems in packages that users run
+        run: npm audit --omit=dev
+
+  recall:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Keep the search model between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.omnimemory/models
+          key: search-model-${{ hashFiles('src/search/model-files.ts') }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Recall quality with the real model
+        run: npm run test:recall

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OmniMemory</title>
+  <style>
+    /* The names on the left are those of the standard, so the card looks like the chat around it. */
+    :root {
+      --surface: var(--color-background-primary, #ffffff);
+      --muted: var(--color-background-secondary, #f7f5ff);
+      --text: var(--color-text-primary, #1f1b2d);
+      --subtle: var(--color-text-secondary, #6b6482);
+      --border: var(--color-border-primary, #ddd6fe);
+      --accent: #6d28d9;
+      --danger: #b91c1c;
+    }
+    :root[data-theme="dark"] {
+      --surface: var(--color-background-primary, #1a122b);
+      --muted: var(--color-background-secondary, #211637);
+      --text: var(--color-text-primary, #f2ecff);
+      --subtle: var(--color-text-secondary, #bdb1d8);
+      --border: var(--color-border-primary, #3f2c64);
+      --accent: #7c3aed;
+      --danger: #dc2626;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: var(--surface);
+      color: var(--text);
+      font: 15px/1.45 var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+      overflow-wrap: anywhere;
+    }
+    p { margin: 0; }
+    .question { color: var(--subtle); font-size: 0.88em; }
+    .line { margin-top: 6px; }
+    .line:first-of-type { font-weight: 600; font-size: 1.06em; }
+    .details {
+      margin-top: 10px;
+      padding: 10px;
+      max-height: 180px;
+      overflow: auto;
+      border-radius: 8px;
+      background: var(--muted);
+      color: var(--subtle);
+      font-size: 0.88em;
+    }
+    .details p + p { margin-top: 6px; }
+    textarea {
+      width: 100%;
+      margin-top: 8px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: inherit;
+      font: inherit;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button {
+      padding: 7px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    button.main { border-color: var(--accent); background: var(--accent); color: #ffffff; }
+    button.danger { border-color: var(--danger); background: var(--danger); color: #ffffff; }
+    button:disabled { opacity: 0.55; cursor: default; }
+    button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .error { margin-top: 10px; color: var(--danger); }
+    :root[data-theme="dark"] .error { color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <main id="card" aria-live="polite"><p class="question">OmniMemory…</p></main>
+  <script>
+    // Speaks the protocol of MCP Apps with the program around it: JSON-RPC through postMessage.
+    const card = document.getElementById('card');
+    const waiting = new Map();
+    let nextId = 1;
+    const post = (message) => window.parent.postMessage({ jsonrpc: '2.0', ...message }, '*');
+    function request(method, params) {
+      const id = nextId++;
+      post({ id, method, params });
+      return new Promise((resolve, reject) => waiting.set(id, { resolve, reject }));
+    }
+    window.addEventListener('message', (event) => {
+      const message = event.data;
+      if (event.source !== window.parent || !message || message.jsonrpc !== '2.0') return;
+      if (message.method === undefined) {
+        const entry = waiting.get(message.id);
+        waiting.delete(message.id);
+        if (entry && message.error) entry.reject(new Error(message.error.message));
+        else if (entry) entry.resolve(message.result);
+      } else if (message.method === 'ui/notifications/tool-result') {
+        showResult(message.params);
+      } else if (message.method === 'ui/notifications/host-context-changed') {
+        useContext(message.params);
+      } else if (message.id !== undefined) {
+        // Such as "ui/resource-teardown". There is nothing to clean up.
+        post({ id: message.id, result: {} });
+      }
+    });
+
+    function useContext(context) {
+      if (!context) return;
+      if (context.theme) document.documentElement.dataset.theme = context.theme;
+      const variables = (context.styles && context.styles.variables) || {};
+      for (const [name, value] of Object.entries(variables)) {
+        if (name.startsWith('--') && value) document.documentElement.style.setProperty(name, value);
+      }
+    }
+
+    // All texts come from assistants and documents, so they are only ever set as text.
+    function add(parent, tag, text, className) {
+      const element = document.createElement(tag);
+      if (text !== undefined) element.textContent = text;
+      if (className) element.className = className;
+      parent.append(element);
+      return element;
+    }
+    const textOf = (result) => ((result && result.content) || []).map((part) => part.text || '').join('\n');
+
+    function showResult(result) {
+      const data = result && result._meta && result._meta['omnimemory/card'];
+      if (data) return show(data);
+      // Nothing to decide: show the answer in short.
+      let text = textOf(result);
+      try { text = JSON.parse(text).message || text; } catch { /* It is plain text. */ }
+      show({ state: 'done', text });
+    }
+
+    function show(data) {
+      card.replaceChildren();
+      if (data.state === 'done') return void add(card, 'p', data.text, 'question');
+      if (data.state === 'saved') {
+        add(card, 'p', 'Saved in OmniMemory', 'question');
+        add(card, 'p', data.item.text, 'line');
+        const actions = add(card, 'div', undefined, 'actions');
+        addButton(actions, { id: 'undo', label: 'Undo', style: 'normal' }, data, data.item.id);
+        return;
+      }
+      const { review } = data;
+      add(card, 'p', review.question, 'question');
+      const lines = add(card, 'div');
+      for (const line of review.lines) add(lines, 'p', line, 'line');
+      if (review.details.length) {
+        const details = add(card, 'div', undefined, 'details');
+        details.tabIndex = 0;
+        for (const line of review.details) add(details, 'p', line);
+      }
+      const actions = add(card, 'div', undefined, 'actions');
+      for (const choice of review.choices) addButton(actions, choice, data, review.id);
+      if (review.editable !== undefined) {
+        const edit = add(actions, 'button', 'Edit');
+        edit.onclick = () => {
+          edit.remove();
+          const input = document.createElement('textarea');
+          input.id = 'value';
+          input.rows = 2;
+          input.value = review.editable;
+          input.setAttribute('aria-label', 'Corrected text');
+          card.insertBefore(input, actions);
+          input.focus();
+        };
+      }
+      if (data.url) {
+        const open = add(actions, 'button', 'Open OmniMemory');
+        open.onclick = () => request('ui/open-link', { url: data.url }).catch(() => {});
+      }
+    }
+
+    function addButton(parent, choice, data, id) {
+      const button = add(parent, 'button', choice.label, choice.style);
+      button.onclick = async () => {
+        const buttons = [...card.querySelectorAll('button')];
+        buttons.forEach((other) => { other.disabled = true; });
+        const input = document.getElementById('value');
+        const value = input && choice.id !== 'reject' ? { value: input.value } : {};
+        try {
+          const result = await request('tools/call', {
+            name: 'omnimemory_decide',
+            arguments: { id, key: data.key, choice: choice.id, ...value },
+          });
+          if (result.isError) throw new Error(textOf(result).replace(/^Error: /, ''));
+          const next = JSON.parse(textOf(result));
+          show(next);
+          // So that the assistant knows, without a new message in the chat.
+          const told = next.state === 'saved' ? 'The user approved it. It is saved.' : next.text;
+          request('ui/update-model-context', {
+            content: [{ type: 'text', text: 'OmniMemory: ' + told }],
+          }).catch(() => {});
+        } catch (error) {
+          buttons.forEach((other) => { other.disabled = false; });
+          card.querySelectorAll('.error').forEach((old) => old.remove());
+          add(card, 'p', error.message, 'error').setAttribute('role', 'alert');
+        }
+      };
+    }
+
+    new ResizeObserver(() => {
+      const { width, height } = document.documentElement.getBoundingClientRect();
+      post({ method: 'ui/notifications/size-changed', params: { width: Math.ceil(width), height: Math.ceil(height) } });
+    }).observe(document.documentElement);
+
+    request('ui/initialize', {
+      protocolVersion: '2026-01-26',
+      appInfo: { name: 'omnimemory-card', version: '1' },
+      appCapabilities: {},
+    }).then((result) => {
+      useContext(result && result.hostContext);
+      post({ method: 'ui/notifications/initialized' });
+    });
+  </script>
+</body>
+</html>

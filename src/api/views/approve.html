@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OmniMemory – Waiting for you</title>
+  <style>
+    :root {
+      --bg: #f5f3ff;
+      --surface: #ffffff;
+      --surface-muted: #faf9ff;
+      --text: #1f1b2d;
+      --subtle: #6b6482;
+      --border: #e3ddff;
+      --primary: #7c3aed;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --error: #b91c1c;
+      --title: #2e1d58;
+      --accent: #5b21b6;
+      --accent-strong: #4c1d95;
+      --accent-bg: #faf8ff;
+      --accent-border: #c4b5fd;
+      --control: #ffffff;
+      --line: #ede9fe;
+      --hero-end: #f8f6ff;
+      --glow-left: rgba(233, 221, 255, 0.95);
+      --glow-right: rgba(221, 214, 254, 0.95);
+      --toast: #120d1f;
+      --ring: rgba(124, 58, 237, 0.22);
+      --shadow: 0 10px 30px rgba(47, 24, 92, 0.08);
+    }
+    body[data-theme="dark"] {
+      --bg: #120d1f;
+      --surface: #1a122b;
+      --surface-muted: #211637;
+      --text: #f2ecff;
+      --subtle: #bdb1d8;
+      --border: #3f2c64;
+      --danger-bg: rgba(220, 38, 38, 0.2);
+      --danger-border: rgba(248, 113, 113, 0.45);
+      --error: #fca5a5;
+      --title: #f2ecff;
+      --accent: #c4b5fd;
+      --accent-strong: #ddd6fe;
+      --accent-bg: #2a1d45;
+      --accent-border: #7c5cd6;
+      --control: #261a40;
+      --line: #2f2150;
+      --hero-end: #211637;
+      --glow-left: rgba(124, 58, 237, 0.3);
+      --glow-right: rgba(109, 40, 217, 0.3);
+      --toast: #46326f;
+      --ring: rgba(167, 139, 250, 0.35);
+      --shadow: 0 14px 34px rgba(2, 1, 8, 0.4);
+    }
+    /* On the root, so that the scrollbar of the page follows the theme too. */
+    :root:has(body[data-theme="dark"]) { color-scheme: dark; }
+    /* On a short page, the glow at the top would repeat further down. */
+    html { min-height: 100%; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(1100px 420px at 15% -20%, var(--glow-left) 0%, transparent 62%),
+        radial-gradient(900px 420px at 100% -10%, var(--glow-right) 0%, transparent 62%),
+        var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .shell { max-width: 1020px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+      font-weight: 700;
+      font-size: 1.06rem;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+      box-shadow: 0 0 0 6px var(--line);
+    }
+    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--subtle);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .nav-links a.active {
+      color: #ffffff;
+      border-color: var(--primary);
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    }
+    .theme-toggle {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--subtle);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-toggle[aria-checked="true"] {
+      color: var(--surface);
+      border-color: var(--text);
+      background: var(--text);
+    }
+    .notice {
+      border: 1px solid var(--accent-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      background: var(--accent-bg);
+      color: var(--accent-strong);
+    }
+    .hero {
+      background: linear-gradient(135deg, var(--surface), var(--hero-end));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .hero h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+    .small { color: var(--subtle); font-size: 0.9rem; }
+    .status { margin-top: 8px; }
+    .error { color: var(--error); }
+    #list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .proposal {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      padding: 14px;
+    }
+    .proposal-title {
+      margin: 0;
+      font-size: 1.02rem;
+      line-height: 1.35;
+      color: var(--title);
+    }
+    .meta {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 9px;
+      color: var(--subtle);
+      font-size: 0.84rem;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface-muted);
+      color: var(--accent);
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 3px 9px;
+    }
+    .actions {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--control);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+      font: inherit;
+    }
+    button:focus { outline: 2px solid var(--ring); }
+    button.approve {
+      color: #fff;
+      border-color: var(--primary);
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    }
+    button.replace {
+      flex-shrink: 0;
+      color: var(--accent);
+    }
+    .note-body { margin-top: 10px; }
+    .note-body ul { margin: 2px 0 8px; padding-left: 20px; overflow-wrap: anywhere; }
+    .note-label { margin: 0; font-weight: 700; font-size: 0.84rem; color: var(--subtle); }
+    .done-row { display: block; margin-top: 6px; }
+    .preview {
+      margin: 8px 0;
+      padding: 10px;
+      max-height: 220px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface-muted);
+      font: inherit;
+      font-size: 0.88rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    textarea.value {
+      width: 100%;
+      margin-top: 10px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--control);
+      color: inherit;
+      font: inherit;
+    }
+    .note-body a { color: var(--accent); }
+    .place { overflow-wrap: anywhere; }
+    .similar {
+      margin-top: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    .similar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .suggested {
+      border: 1px solid var(--accent-border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .suggested .chip { display: inline-block; margin-top: 6px; }
+    .suggested button.replace {
+      color: #fff;
+      border-color: var(--primary);
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    }
+    button.reject {
+      border-color: var(--danger-border);
+      color: var(--error);
+      background: var(--danger-bg);
+    }
+    .empty-card {
+      border: 1px dashed var(--accent-border);
+      border-radius: 12px;
+      padding: 16px;
+      color: var(--accent);
+      background: var(--accent-bg);
+    }
+    .skeleton {
+      background: linear-gradient(90deg, rgba(124,58,237,0.08), rgba(124,58,237,0.18), rgba(124,58,237,0.08));
+      background-size: 200% 100%;
+      animation: shimmer 1.15s linear infinite;
+    }
+    .skeleton-card {
+      height: 96px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      max-width: 320px;
+      background: var(--toast);
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: all 180ms ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .toast.error { background: #7f1d1d; }
+    @keyframes shimmer {
+      from { background-position: 200% 0; }
+      to { background-position: -200% 0; }
+    }
+    @media (max-width: 720px) {
+      body { padding: 14px; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar">
+      <div class="brand"><span class="brand-dot"></span> OmniMemory</div>
+      <div class="nav-links">
+        <a href="/dashboard">Dashboard</a>
+        <a class="active" href="/approve">Waiting for you</a>
+        <button id="incognito" class="theme-toggle" type="button" role="switch" aria-checked="false" disabled>Incognito</button>
+        <button id="themeToggle" class="theme-toggle" type="button">Dark</button>
+      </div>
+    </div>
+    <div id="incognitoNote" class="notice" hidden><strong>Incognito is on.</strong> No assistant can see your memories, in any window, until you switch it off. They can still suggest new ones.</div>
+    <section class="hero">
+      <h1>Waiting for you</h1>
+      <p class="small">Your assistants suggested these. Nothing is saved or deleted before you decide.</p>
+      <p id="status" class="small status">Loading…</p>
+    </section>
+    <div id="list"></div>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script>
+    const listEl = document.getElementById('list');
+    const statusEl = document.getElementById('status');
+    const toastEl = document.getElementById('toast');
+    const themeToggleEl = document.getElementById('themeToggle');
+    const THEME_KEY = 'omnimemory-theme';
+    const initialTheme = localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
+    document.body.setAttribute('data-theme', initialTheme);
+    themeToggleEl.textContent = initialTheme === 'dark' ? 'Light' : 'Dark';
+    themeToggleEl.onclick = () => {
+      const next = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.body.setAttribute('data-theme', next);
+      localStorage.setItem(THEME_KEY, next);
+      themeToggleEl.textContent = next === 'dark' ? 'Light' : 'Dark';
+    };
+    function showToast(message, isError) {
+      toastEl.textContent = message;
+      toastEl.className = isError ? 'toast show error' : 'toast show';
+      setTimeout(() => {
+        toastEl.className = isError ? 'toast error' : 'toast';
+      }, 2200);
+    }
+    const incognitoEl = document.getElementById('incognito');
+    const incognitoNoteEl = document.getElementById('incognitoNote');
+    function showIncognito(on) {
+      incognitoEl.setAttribute('aria-checked', String(on));
+      incognitoEl.textContent = 'Incognito: ' + (on ? 'on' : 'off');
+      incognitoEl.disabled = false;
+      incognitoNoteEl.hidden = !on;
+    }
+    async function callIncognito(enabled) {
+      const response = await fetch('/incognito', enabled === undefined ? {} : {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled }),
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      showIncognito((await response.json()).incognito);
+    }
+    // It applies to all windows and assistants, so another page may have changed it.
+    const refreshIncognito = () => callIncognito().catch(() => {
+      incognitoEl.textContent = 'Incognito: unknown';
+      incognitoEl.disabled = true;
+    });
+    incognitoEl.onclick = () => {
+      const enabled = incognitoEl.getAttribute('aria-checked') !== 'true';
+      callIncognito(enabled)
+        .then(() => showToast(enabled ? 'Incognito is on.' : 'Incognito is off.', false))
+        .catch(() => { refreshIncognito(); showToast('Could not change incognito.', true); });
+    };
+    window.addEventListener('focus', refreshIncognito);
+    refreshIncognito();
+    function renderLoadingSkeleton() {
+      listEl.innerHTML = '<div class="skeleton skeleton-card"></div><div class="skeleton skeleton-card"></div>';
+    }
+    function esc(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function formatDate(value) {
+      const date = new Date(value);
+      if (isNaN(date.getTime())) return 'Unknown date';
+      return date.toLocaleString();
+    }
+    function render(proposals, notes, documents, deletions, names) {
+      if (!proposals.length && !notes.length && !documents.length && !deletions.length && !names.length) {
+        listEl.innerHTML = '<div class="empty-card">Nothing is waiting for you.</div>';
+        statusEl.textContent = '';
+        statusEl.className = 'small status';
+        return;
+      }
+      const waiting = proposals.length + notes.length + documents.length + deletions.length;
+      statusEl.textContent = [
+        waiting ? waiting + (waiting === 1 ? ' suggestion' : ' suggestions') : '',
+        names.length ? names.length + (names.length === 1 ? ' question about names' : ' questions about names') : '',
+      ].filter(Boolean).join(', ');
+      statusEl.className = 'small status';
+      listEl.innerHTML = deletions.map(renderDeletion).join('') + notes.map(renderNote).join('') + documents.map(renderDocument).join('') + proposals.map(p => {
+        const similar = p.similar || [];
+        return (
+        '<div class="proposal" data-id="' + esc(p.id) + '">' +
+          '<p class="proposal-title"><strong>' + esc(p.sentence) + '</strong></p>' +
+          '<div class="meta">' +
+            '<span class="chip">from ' + esc(p.by) + '</span>' +
+            '<span>' + esc(formatDate(p.createdAt)) + '</span>' +
+          '</div>' +
+          renderSimilar(similar) +
+          '<div class="actions">' +
+            '<button class="approve">' + (similar.length > 1 ? 'Keep all' : similar.length ? 'Keep both' : 'Approve') + '</button>' +
+            '<button class="edit">Edit</button>' +
+            '<button class="reject">Reject</button>' +
+          '</div>' +
+        '</div>'
+        );
+      }).join('') + names.map(renderNames).join('');
+      listEl.querySelectorAll('button[data-decision]').forEach(btn => {
+        const pair = names[btn.closest('.names').dataset.index];
+        btn.onclick = () => post('/names', { name: pair.name, target: pair.target, decision: btn.dataset.decision },
+          btn.dataset.decision === 'same' ? 'Linked. You can undo this in the dashboard.' : 'Kept apart.');
+      });
+      listEl.querySelectorAll('button.edit').forEach(btn => {
+        const card = btn.closest('.proposal');
+        btn.onclick = () => {
+          btn.remove();
+          card.querySelector('.proposal-title').insertAdjacentHTML('afterend', '<textarea class="value" rows="2" aria-label="Corrected text"></textarea>');
+          const input = card.querySelector('.value');
+          input.value = proposals.find(p => p.id === card.dataset.id).memory.value;
+          input.focus();
+        };
+      });
+      listEl.querySelectorAll('button.replace-document').forEach(btn => {
+        btn.onclick = () => post('/proposals/' + btn.closest('.proposal').dataset.id + '/approve', { replace: true }, 'Saved. The older version is deleted.');
+      });
+      listEl.querySelectorAll('button.keep-document').forEach(btn => {
+        btn.onclick = () => act(btn.closest('.proposal').dataset.id, 'approve');
+      });
+      listEl.querySelectorAll('button.approve:not([data-decision]):not(.replace-document)').forEach(btn => {
+        const card = btn.closest('.proposal');
+        btn.onclick = () => act(card.dataset.id, 'approve', [],
+          Array.from(card.querySelectorAll('.done-item:checked')).map(box => box.value));
+      });
+      listEl.querySelectorAll('button.replace').forEach(btn => {
+        btn.onclick = () => act(btn.closest('.proposal').dataset.id, 'approve', JSON.parse(btn.dataset.ids));
+      });
+      listEl.querySelectorAll('button.delete-now').forEach(btn => {
+        btn.onclick = () => post('/proposals/' + btn.closest('.proposal').dataset.id + '/approve', {}, 'Deleted.');
+      });
+      listEl.querySelectorAll('button.keep-saved').forEach(btn => {
+        btn.onclick = () => post('/proposals/' + btn.closest('.proposal').dataset.id + '/reject', {}, 'Kept.');
+      });
+      listEl.querySelectorAll('button.reject:not(.delete-now)').forEach(btn => {
+        btn.onclick = () => act(btn.closest('.proposal').dataset.id, 'reject');
+      });
+    }
+    function factHtml(memory) {
+      return esc(memory.sentence);
+    }
+    // Facts the AI marked as outdated go together, because it means them as one change.
+    function renderSimilar(similar) {
+      if (!similar.length) return '';
+      const suggested = similar.filter(m => m.suggested);
+      const groups = (suggested.length ? [suggested] : []).concat(similar.filter(m => !m.suggested).map(m => [m]));
+      return '<div class="similar">' +
+        '<p class="small">This may replace an older fact:</p>' +
+        groups.map(group =>
+          '<div class="similar-row' + (group[0].suggested ? ' suggested' : '') + '">' +
+            '<div>' + group.map(m =>
+              '<div>' + factHtml(m) + ' <span class="small">saved ' + esc(formatDate(m.timestamp)) + '</span></div>'
+            ).join('') +
+            (group[0].suggested ? '<span class="chip">the AI suggests replacing this</span>' : '') + '</div>' +
+            '<button class="replace" data-ids="' + esc(JSON.stringify(group.map(m => m.id))) + '">Replace</button>' +
+          '</div>'
+        ).join('') +
+      '</div>';
+    }
+    function renderNames(pair, index) {
+      const side = (name, example) => '<li><strong>' + esc(name) + '</strong> <span class="small">for example: ' + esc(example) + '</span></li>';
+      return '<div class="proposal names" data-index="' + index + '">' +
+        '<p class="proposal-title">Are these the same?</p>' +
+        '<div class="note-body"><ul>' + side(pair.name, pair.nameExample) + side(pair.target, pair.targetExample) + '</ul>' +
+        '<p class="small">If so, OmniMemory links everything it knows about them.</p></div>' +
+        '<div class="actions">' +
+          '<button class="approve" data-decision="same">Same</button>' +
+          '<button data-decision="different">Different</button>' +
+        '</div>' +
+      '</div>';
+    }
+    function renderNote(p) {
+      const list = (title, part) => {
+        const items = p.note.parts.filter(m => m.note.part === part);
+        if (!items.length) return '';
+        return '<p class="note-label">' + title + '</p><ul>' + items.map(m => '<li>' + esc(m.value) + '</li>').join('') + '</ul>';
+      };
+      const done = !p.done.length ? '' :
+        '<div class="similar"><p class="small">This finishes earlier tasks:</p>' + p.done.map(m =>
+          '<label class="done-row"><input type="checkbox" class="done-item" checked value="' + esc(m.id) + '" /> ' + esc(m.value) + '</label>'
+        ).join('') + '</div>';
+      return '<div class="proposal" data-id="' + esc(p.id) + '">' +
+        '<p class="proposal-title"><strong>' + esc(p.note.title) + '</strong></p>' +
+        '<div class="meta">' +
+          '<span class="chip">work note</span>' +
+          '<span>project: ' + esc(p.note.project) + '</span>' +
+          '<span class="chip">from ' + esc(p.by) + '</span>' +
+          '<span>' + esc(formatDate(p.createdAt)) + '</span>' +
+        '</div>' +
+        '<div class="note-body">' +
+          list('Result', 'result') + list('Decisions', 'decision') + list('Still to do', 'open') + list('Files', 'file') +
+        '</div>' + done +
+        '<div class="actions">' +
+          '<button class="approve">Approve</button>' +
+          '<button class="reject">Reject</button>' +
+        '</div>' +
+      '</div>';
+    }
+    function renderDeletion(p) {
+      const names = { fact: '', note: 'Work note: ', document: 'Document: ' };
+      return '<div class="proposal" data-id="' + esc(p.id) + '">' +
+        '<p class="proposal-title"><strong>Delete this?</strong></p>' +
+        '<div class="meta"><span class="chip">deletion</span><span class="chip">from ' + esc(p.by) + '</span><span>' + esc(formatDate(p.createdAt)) + '</span></div>' +
+        '<div class="note-body"><ul>' + (p.items.map(item => '<li>' + esc(names[item.kind] + item.text) + '</li>').join('') || '<li>It is gone already.</li>') + '</ul></div>' +
+        '<div class="actions"><button class="reject delete-now">Delete</button><button class="keep-saved">Keep</button></div>' +
+      '</div>';
+    }
+    const KINDS = {
+      original: 'original file',
+      copy: 'full text, copied by the AI',
+      'key points': 'key points only',
+    };
+    function renderDocument(p) {
+      const d = p.document;
+      const more = d.length > p.preview.length;
+      const older = !p.older.length ? '' :
+        '<div class="similar"><p class="small">This may be a new version of:</p>' + p.older.map(o =>
+          '<div>' + esc(o.title) + ' <span class="small">' + esc(KINDS[o.kind]) + ', saved ' + esc(formatDate(o.timestamp)) + '</span></div>'
+        ).join('') + '</div>';
+      return '<div class="proposal" data-id="' + esc(p.id) + '">' +
+        '<p class="proposal-title"><strong>' + esc(d.title) + '</strong></p>' +
+        '<div class="meta">' +
+          '<span class="chip">document</span>' +
+          '<span class="chip">' + esc(KINDS[d.kind]) + '</span>' +
+          '<span>project: ' + esc(d.project) + '</span>' +
+          '<span class="chip">from ' + esc(p.by) + '</span>' +
+          '<span>' + esc(formatDate(p.createdAt)) + '</span>' +
+        '</div>' +
+        '<div class="note-body">' +
+          '<p class="small">' + esc(d.about) + '</p>' +
+          (d.location ? '<p class="small place">From: ' + esc(d.location) + '</p>' : '') +
+          '<pre class="preview" tabindex="0">' + esc(p.preview) + (more ? '…' : '') + '</pre>' +
+          (more ? '<a class="small" target="_blank" rel="noopener" href="/documents/' + esc(p.id) + '/text">Read all ' + esc(d.length.toLocaleString()) + ' characters</a>' : '') +
+        '</div>' + older +
+        '<div class="actions">' +
+          (p.older.length ? '<button class="approve replace-document">Replace</button><button class="keep-document">Keep both</button>' : '<button class="approve">Approve</button>') +
+          '<button class="reject">Reject</button>' +
+        '</div>' +
+      '</div>';
+    }
+    function act(id, action, replaces, done) {
+      const saved = replaces && replaces.length ? 'Saved. The older fact is now history.' : 'Saved.';
+      const input = listEl.querySelector('.proposal[data-id="' + id + '"] .value');
+      const value = action === 'approve' && input ? { value: input.value } : {};
+      post('/proposals/' + id + '/' + action, replaces ? { replaces, done: done || [], ...value } : {},
+        action === 'approve' ? saved : 'Not saved.');
+    }
+    function post(path, body, doneMessage) {
+      fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+        .then(r => r.json().then(body => {
+          if (!r.ok) throw new Error(body.error || 'HTTP ' + r.status);
+        }))
+        .then(() => {
+          showToast(doneMessage, false);
+          load();
+        })
+        .catch(e => {
+          statusEl.textContent = 'Error: ' + e.message;
+          statusEl.className = 'small status error';
+          showToast('Action failed: ' + e.message, true);
+        });
+    }
+    function load() {
+      renderLoadingSkeleton();
+      fetch('/proposals')
+        .then(r => r.json())
+        .then(d => render(d.proposals || [], d.notes || [], d.documents || [], d.deletions || [], d.names || []))
+        .catch(e => {
+          statusEl.textContent = 'Error: ' + e.message;
+          statusEl.className = 'small status error';
+          showToast('Load failed: ' + e.message, true);
+        });
+    }
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+{
+  "name": "omnimemory",
+  "version": "2.0.0",
+  "description": "One memory for all your AI assistants, on your own computer. For Claude, ChatGPT, Codex, Gemini and other MCP clients",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fkrass/OmniMemory.git"
+  },
+  "homepage": "https://github.com/fkrass/OmniMemory#readme",
+  "bugs": {
+    "url": "https://github.com/fkrass/OmniMemory/issues"
+  },
+  "main": "dist/index.js",
+  "type": "module",
+  "bin": {
+    "omnimemory": "./dist/cli/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "clean": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
+    "dev": "tsx watch src/api/run-api-only.ts",
+    "mcp:api": "tsx src/api/standalone.ts",
+    "cli": "tsx src/cli/index.ts",
+    "api": "tsx src/api/run-api-only.ts",
+    "smoke:mvp": "tsx src/scripts/mvp-smoke.ts",
+    "test:mcp": "tsx src/mcp/test-client.ts",
+    "build": "npm run clean && tsc && node scripts/copy-view-assets.mjs && npm run verify:dist-views",
+    "verify:dist-views": "node scripts/verify-dist-view-assets.mjs",
+    "smoke:dist-views": "node scripts/smoke-dist-views.mjs",
+    "test": "vitest",
+    "lint": "eslint src",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "setup": "node dist/cli/index.js setup",
+    "build:package": "node scripts/build-package.mjs",
+    "smoke:package": "node scripts/smoke-package.mjs",
+    "test:recall": "tsx src/testing/recall-check.ts"
+  },
+  "keywords": [
+    "ai",
+    "memory",
+    "mcp",
+    "mcp-server",
+    "claude",
+    "chatgpt",
+    "codex",
+    "gemini",
+    "knowledge-graph",
+    "sqlite",
+    "semantic-search"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "better-sqlite3": "^12.4.1",
+    "fflate": "^0.8.4",
+    "smol-toml": "^1.9.1",
+    "unpdf": "^3.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^20.11.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.2.4",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": ">=20.12.0"
+  },
+  "private": true,
+  "allowScripts": {
+    "better-sqlite3": true,
+    "esbuild": false,
+    "onnxruntime-node": false,
+    "protobufjs": false
+  }
+}
